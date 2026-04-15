@@ -1,0 +1,627 @@
+{
+  "name": "My workflow 2",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "50595d4c-4e31-4fde-954a-f2d43dd8ebd7",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "t55PP5v0zx1RCtBl",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "90cff643-d12b-42ea-b3af-6f00abf8d872",
+              "name": "sender",
+              "value": "={{ $json.From }}",
+              "type": "string"
+            },
+            {
+              "id": "ae599b02-2415-469e-b73d-ff3a8823359b",
+              "name": "subject",
+              "value": "={{ $json.Subject }}",
+              "type": "string"
+            },
+            {
+              "id": "d370dc4b-8fcf-43e4-8b3e-8d236138f2de",
+              "name": "body",
+              "value": "= {{ $json.snippet }}",
+              "type": "string"
+            },
+            {
+              "id": "c089d7d1-fa31-4193-b44a-87f428e0b23a",
+              "name": "timestamp",
+              "value": "={{ $json.internalDate }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "d8acab4a-923f-4e19-8932-5797f6e82366",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer "
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"temperature\": 0.2,\n  \"max_tokens\": 500,\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are an email analyst. Respond with ONLY valid JSON, no markdown.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Analyze this email and return ONLY JSON:\\n{\\n  \\\"category\\\": \\\"\\\",\\n  \\\"urgency\\\": \\\"\\\",\\n  \\\"sentiment\\\": \\\"\\\",\\n  \\\"summary\\\": \\\"\\\",\\n  \\\"suggested_reply\\\": \\\"\\\"\\n}\\n\\nSender: {{ $json.sender }}\\nSubject: {{ $json.subject }}\\nBody: {{ $json.body }}\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1248,
+        0
+      ],
+      "id": "edcdc86b-f7bb-484c-bb66-167d4d4e1a20",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.choices[0].message.content;\nconst cleaned = raw.replace(/```json/gi, '').replace(/```/g, '').trim();\n\nlet parsed;\ntry {\n  parsed = JSON.parse(cleaned);\n} catch (e) {\n  parsed = {};\n}\n\nconst prev = $('Edit Fields').first().json;\n\nreturn [{ json: {\n  ...parsed,\n  sender:    prev.sender,\n  subject:   prev.subject,\n  body:      prev.body,\n  timestamp: prev.timestamp\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1456,
+        0
+      ],
+      "id": "a24a9038-285a-4b59-86c1-f846f91ef0a3",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1HKdLPQkuRpJ6asd_4fadmiLWXMrkTBkAVoqHcfLh0Do",
+          "mode": "list",
+          "cachedResultName": "Untitled spreadsheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1HKdLPQkuRpJ6asd_4fadmiLWXMrkTBkAVoqHcfLh0Do/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Email Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1HKdLPQkuRpJ6asd_4fadmiLWXMrkTBkAVoqHcfLh0Do/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Priority Score": "={{ $json.priority_score }}",
+            "Timestamp": "={{ $json.timestamp }}",
+            "Sender": "={{ $json.sender }}",
+            "Subject": "={{ $json.subject }}",
+            "Category": "={{ $json.category }}",
+            "Urgency": "={{ $json.urgency }}",
+            "Sentiment": "={{ $json.sentiment }}",
+            "Summary": "={{ $json.summary }}",
+            "Suggested Reply": "={{ $json.suggested_reply }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Sender",
+              "displayName": "Sender",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Subject",
+              "displayName": "Subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Urgency",
+              "displayName": "Urgency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Sentiment",
+              "displayName": "Sentiment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Suggested Reply",
+              "displayName": "Suggested Reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Priority Score",
+              "displayName": "Priority Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1744,
+        -16
+      ],
+      "id": "cf75ace2-cfa3-417f-adad-1dc20c799cee",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "E9z7nGuiptnGCxI4",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "792547f7-290a-4541-a1fc-595d9db68e34",
+              "leftValue": "={{ $json['Priority Score'] }}",
+              "rightValue": 70,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1872,
+        0
+      ],
+      "id": "e80ea4f5-1b37-45a5-a389-9e682961fa29",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "chatId": "6760310148",
+        "text": "=🚨 HIGH PRIORITY EMAIL ALERT\n\nFrom: {{ $json.Sender }}\nSubject: {{ $json.Subject }}\nCategory: {{ $json['Category'] }}\nUrgency: {{ $json.Urgency }}\nPriority Score: {{ $json['Priority Score'] }}\n\nSummary: {{ $json.Summary }}\n\nSuggested Reply:\n{{ $json['Suggested Reply'] }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2080,
+        -96
+      ],
+      "id": "f1134857-0cf2-4450-8d25-3c7fc9e064e8",
+      "name": "Send a text message",
+      "webhookId": "c4b9787f-9441-461d-9480-e6fb5185b4ad",
+      "credentials": {
+        "telegramApi": {
+          "id": "gKoXed1y1GMRDYHO",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer "
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"temperature\": 0.1,\n  \"max_tokens\": 300,\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are a spam and phishing detection AI. Respond ONLY with valid JSON, no markdown, no explanation.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Analyze this email. Return ONLY this JSON:\\n{\\n  \\\"spam_score\\\": 0,\\n  \\\"phishing_risk\\\": \\\"\\\",\\n  \\\"suspicious_links_detected\\\": false,\\n  \\\"is_safe\\\": true\\n}\\n\\nSender: {{ $json.sender }}\\nSubject: {{ $json.subject }}\\nBody: {{ $json.body }}\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        416,
+        0
+      ],
+      "id": "e986057f-8c03-40b4-9231-2c1909409038",
+      "name": "Groq Spam Check"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.choices[0].message.content;\nconst cleaned = raw.replace(/```json/gi, '').replace(/```/g, '').trim();\n\nlet spam;\ntry {\n  spam = JSON.parse(cleaned);\n} catch (e) {\n  spam = {\n    spam_score: 0,\n    phishing_risk: \"Low\",\n    suspicious_links_detected: false,\n    is_safe: true\n  };\n}\n\nreturn [{\n  json: {\n    ...spam,\n    sender:    $('Edit Fields').first().json.sender,\n    subject:   $('Edit Fields').first().json.subject,\n    body:      $('Edit Fields').first().json.body,\n    timestamp: $('Edit Fields').first().json.timestamp\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        0
+      ],
+      "id": "866b5e2f-3d9c-4b58-8d58-d19da1ffa632",
+      "name": "Parse Spam Result"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "7ed3c632-23fa-43a6-b981-86124bb7f986",
+              "leftValue": "={{ $json.spam_score }}",
+              "rightValue": 70,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "d409a1f3-21d8-4b1f-aaad-667dfaa2e907",
+      "name": "Is Spam?"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1_DCFK_qKFKwA9pPV2BFgDt1hehkrbfMT4KdXSOACqGs",
+          "mode": "list",
+          "cachedResultName": "Untitled spreadsheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_DCFK_qKFKwA9pPV2BFgDt1hehkrbfMT4KdXSOACqGs/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Spam Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_DCFK_qKFKwA9pPV2BFgDt1hehkrbfMT4KdXSOACqGs/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $json.timestamp }}",
+            "Sender": "={{ $json.sender }}",
+            "Subject": "={{ $json.subject }}",
+            "Spam Score": "={{ $json.spam_score }}",
+            "Phishing Risk": "={{ $json.phishing_risk }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sender",
+              "displayName": "Sender",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Subject",
+              "displayName": "Subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Spam Score",
+              "displayName": "Spam Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phishing Risk",
+              "displayName": "Phishing Risk",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1184,
+        -176
+      ],
+      "id": "4583f734-3e51-4d43-9d72-167c07ab939b",
+      "name": "Spam Log",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "E9z7nGuiptnGCxI4",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nlet score = 0;\n\nif (data.urgency === 'high')        score += 50;\nelse if (data.urgency === 'medium') score += 30;\nelse                                score += 10;\n\nif (data.sentiment === 'negative' || data.sentiment === 'warning') score += 20;\nelse if (data.sentiment === 'positive') score += 5;\nelse score += 10;\n\nconst highCats = ['security','payment','legal','urgent','invoice','alert'];\nconst cat = (data.category || '').toLowerCase();\nif (highCats.some(c => cat.includes(c))) score += 20;\nelse score += 5;\n\nconst keywords = ['urgent','immediately','critical','action required','deadline'];\nconst summary = (data.summary || '').toLowerCase();\nscore += keywords.filter(k => summary.includes(k)).length * 5;\n\nscore = Math.min(100, Math.max(0, score));\n\nreturn [{ json: { ...data, priority_score: score } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1584,
+        0
+      ],
+      "id": "3872d340-8ed8-42ac-b768-376495ae354b",
+      "name": "Priority Score"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Groq Spam Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Priority Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Spam Check": {
+      "main": [
+        [
+          {
+            "node": "Parse Spam Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Spam Result": {
+      "main": [
+        [
+          {
+            "node": "Is Spam?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Spam?": {
+      "main": [
+        [
+          {
+            "node": "Spam Log",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Spam Log": {
+      "main": [
+        []
+      ]
+    },
+    "Priority Score": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "f0b4cf0f-e5a5-4f17-8e35-bb0a285c51c9",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a65d799a02f09085b1d8b580fcd78079ac8af8fd85b0365e16ead662a35e026f"
+  },
+  "id": "lkGlg0U96hDpm74u",
+  "tags": []
+}
